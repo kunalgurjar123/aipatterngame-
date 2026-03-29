@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Puzzle Game</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: black;
+    color: cyan;
+    text-align: center;
+}
+
+h1 {
+    text-shadow: 0 0 20px cyan;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    gap: 10px;
+    justify-content: center;
+    margin-top: 30px;
+}
+
+.cell {
+    width: 100px;
+    height: 100px;
+    font-size: 40px;
+    background: #111;
+    border: 2px solid cyan;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.cell:hover {
+    background: cyan;
+    color: black;
+    transform: scale(1.1);
+}
+
+.win {
+    animation: glow 1s infinite alternate;
+}
+
+@keyframes glow {
+    from { box-shadow: 0 0 10px cyan; }
+    to { box-shadow: 0 0 30px cyan; }
+}
+
+button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    background: cyan;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+#status {
+    margin-top: 20px;
+    font-size: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧠 AI Puzzle Game</h1>
+
+<div class="board" id="board"></div>
+<div id="status"></div>
+
+<button onclick="restart()">Restart</button>
+
+<!-- Sounds -->
+<audio id="clickSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73467.mp3"></audio>
+<audio id="winSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2705b8c7bb.mp3"></audio>
+
+<script>
+const board = document.getElementById("board");
+const statusText = document.getElementById("status");
+
+let cells = [];
+let gameState = ["", "", "", "", "", "", "", "", ""];
+let currentPlayer = "X";
+let gameActive = true;
+
+function createBoard() {
+    board.innerHTML = "";
+    cells = [];
+
+    gameState.forEach((val, i) => {
+        const cell = document.createElement("div");
+        cell.classList.add("cell");
+        cell.addEventListener("click", () => playerMove(i));
+        board.appendChild(cell);
+        cells.push(cell);
+    });
+}
+
+function playerMove(index) {
+    if (gameState[index] !== "" || !gameActive) return;
+
+    playSound("clickSound");
+
+    gameState[index] = "X";
+    cells[index].textContent = "X";
+
+    if (checkWinner("X")) {
+        endGame("You Win!");
+        return;
+    }
+
+    if (!gameState.includes("")) {
+        endGame("Draw!");
+        return;
+    }
+
+    setTimeout(aiMove, 500);
+}
+
+function aiMove() {
+    let bestMove = minimax(gameState, "O").index;
+
+    gameState[bestMove] = "O";
+    cells[bestMove].textContent = "O";
+
+    playSound("clickSound");
+
+    if (checkWinner("O")) {
+        endGame("AI Wins!");
+        return;
+    }
+
+    if (!gameState.includes("")) {
+        endGame("Draw!");
+    }
+}
+
+// AI Logic (Minimax)
+function minimax(newBoard, player) {
+    let availSpots = newBoard.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+
+    if (checkWinner("X")) return { score: -10 };
+    if (checkWinner("O")) return { score: 10 };
+    if (availSpots.length === 0) return { score: 0 };
+
+    let moves = [];
+
+    for (let i of availSpots) {
+        let move = {};
+        move.index = i;
+        newBoard[i] = player;
+
+        if (player === "O") {
+            move.score = minimax(newBoard, "X").score;
+        } else {
+            move.score = minimax(newBoard, "O").score;
+        }
+
+        newBoard[i] = "";
+        moves.push(move);
+    }
+
+    let bestMove;
+    if (player === "O") {
+        let bestScore = -Infinity;
+        for (let i in moves) {
+            if (moves[i].score > bestScore) {
+                bestScore = moves[i].score;
+                bestMove = i;
+            }
+        }
+    } else {
+        let bestScore = Infinity;
+        for (let i in moves) {
+            if (moves[i].score < bestScore) {
+                bestScore = moves[i].score;
+                bestMove = i;
+            }
+        }
+    }
+
+    return moves[bestMove];
+}
+
+function checkWinner(player) {
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    return wins.some(comb => {
+        if (comb.every(i => gameState[i] === player)) {
+            comb.forEach(i => cells[i].classList.add("win"));
+            return true;
+        }
+    });
+}
+
+function endGame(msg) {
+    gameActive = false;
+    statusText.textContent = msg;
+    playSound("winSound");
+}
+
+function restart() {
+    gameState = ["", "", "", "", "", "", "", "", ""];
+    gameActive = true;
+    statusText.textContent = "";
+    createBoard();
+}
+
+function playSound(id) {
+    document.getElementById(id).play();
+}
+
+// Init
+createBoard();
+</script>
+
+</body>
+</html>
